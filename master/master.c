@@ -373,8 +373,8 @@ int main(int argc, char *argv[]) {
         return 1;
     }
     Init(argc, argv);
-
     signal(SIGPIPE, SIG_IGN);
+
     struct addrinfo hints, *p, *servinfo;
     memset(&hints, 0, sizeof(hints));
     hints.ai_family = AF_INET;

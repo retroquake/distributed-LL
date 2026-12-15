@@ -4,6 +4,7 @@
 #include <unistd.h>
 #include <sys/types.h>
 #include <sys/socket.h>
+#include <signal.h>
 #include <netdb.h>
 #include <arpa/inet.h>
 #include <netinet/in.h>
@@ -84,6 +85,22 @@ void clearLinkedList() {
     HEAD = NULL;
 }
 
+int readLine(int fd, char *buf, int size) {
+    int total = 0;
+    while (total < size) {
+        int n = recv(fd, buf + total, size - total, 0);
+        if (n == -1) perror("Server: recv");
+        if (n <= 0) break;
+        total += n;
+        buf[total] = '\0';
+        if (strchr(buf, '\n') != NULL) {
+            break;
+        }
+    }
+    buf[total] = '\0';
+    return total;
+}
+
 void processCommand(int sockfd, char buf[]) {
     if (buf[0] == '\0') {
         return;
@@ -145,10 +162,11 @@ void processCommand(int sockfd, char buf[]) {
 
 int main(int argc, char *argv[]) {
     if (argc != 2) {
-        fprintf(stderr, "Usage: %s <port>", argv[0]);
+        fprintf(stderr, "Usage: %s <port>\n", argv[0]);
         return 1;
     }
     PORT = argv[1];
+    signal(SIGPIPE, SIG_IGN);
 
     struct addrinfo hints, *p, *servinfo;
     int sockfd, yes = 1;
@@ -207,13 +225,10 @@ int main(int argc, char *argv[]) {
             continue;
         }
 
-        if ((numbytes = recv(new_fd, buf, MAXDATASIZE - 1, 0)) == -1) {
-            perror("Server: recv");
+        if ((numbytes = readLine(new_fd, buf, MAXDATASIZE - 1)) == 0) {
             close(new_fd);
             continue;
         }
-
-        buf[numbytes] = '\0';
         processCommand(new_fd, buf);
         close(new_fd);
     }
