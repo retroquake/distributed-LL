@@ -7,9 +7,9 @@
 #include <netdb.h>
 #include <arpa/inet.h>
 #include <netinet/in.h>
-#define PORT "4980"
 #define BACKLOG 10
 #define MAXDATASIZE 100
+char *PORT;
 
 struct node {
     int val;
@@ -143,7 +143,13 @@ void processCommand(int sockfd, char buf[]) {
     }
 }
 
-int main() {
+int main(int argc, char *argv[]) {
+    if (argc != 2) {
+        fprintf(stderr, "Usage: %s <port>", argv[0]);
+        return 1;
+    }
+    PORT = argv[1];
+
     struct addrinfo hints, *p, *servinfo;
     int sockfd, yes = 1;
 
