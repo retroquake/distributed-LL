@@ -58,6 +58,22 @@ int connectToServ(char *host, char *port) {
     return sockfd;
 }
 
+int readLine(int fd, char *buf, int size) {
+    int total = 0;
+    while (total < size) {
+        int n = recv(fd, buf + total, size - total, 0);
+        if (n == -1) perror("Master: recv");
+        if (n <= 0) break;
+        total += n;
+        buf[total] = '\0';
+        if (strchr(buf, '\n') != NULL) {
+            break;
+        }
+    }
+    buf[total] = '\0';
+    return total;
+}
+
 int addToList(char *host, char *port, int seq, int val) {
     int fd = -1;
     if (host != NULL) {
@@ -83,12 +99,9 @@ int addToList(char *host, char *port, int seq, int val) {
         close(fd);
         return -1;
     }
-    else if ((numbytes = recv(fd, buf, sizeof(buf) - 1, 0)) <= 0) {
+    else if ((numbytes = readLine(fd, buf, sizeof(buf) - 1)) == 0) {
         close(fd);
         return -1;
-    }
-    else {
-        buf[numbytes] = '\0';
     }
 
     if (strcmp(buf, "OK\n") != 0) {
@@ -100,21 +113,6 @@ int addToList(char *host, char *port, int seq, int val) {
     if (seq == -1)
         SEQ++;
     return 0;
-}
-
-int readLine(int fd, char *buf, int size) {
-    int total = 0;
-    while (total < size) {
-        int n = recv(fd, buf + total, size - total, 0);
-        if (n <= 0) break;
-        total += n;
-        buf[total] = '\0';
-        if (strchr(buf, '\n') != NULL) {
-            break;
-        }
-    }
-    buf[total] = '\0';
-    return total;
 }
 
 int displayServList(char *host, char *port, char buf[], int buflen) {
@@ -433,13 +431,10 @@ int main(int argc, char *argv[]) {
             continue;
         }
 
-        if ((numbytes = recv(new_fd, buf, MAXDATASIZE - 1, 0)) == -1) {
-            perror("Master: recv");
+        if ((numbytes = readLine(new_fd, buf, MAXDATASIZE - 1)) == 0) {
             close(new_fd);
             continue;
         }
-
-        buf[numbytes] = '\0';
         processCommand(new_fd, buf);
         close(new_fd);
     }
