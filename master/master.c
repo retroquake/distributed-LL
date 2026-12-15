@@ -8,15 +8,18 @@
 #include <netdb.h>
 #include <arpa/inet.h>
 #include <netinet/in.h>
-#define SERV1 "192.168.1.44"
-#define SERV2 "192.168.1.43"
-#define PORT1 "4980"
-#define PORT2 "4980"
-#define CLIENT "192.168.1.45"
-#define MYPORT "5000"
 #define BACKLOG 10
 #define MAXDATASIZE 100
+char *MYPORT, *SERV1, *SERV2, *PORT1, *PORT2;
 int SEQ = 0;
+
+void Init(int argc, char *argv[]) {
+    MYPORT = argv[1];
+    SERV1 = argv[2];
+    PORT1 = argv[3];
+    SERV2 = argv[4];
+    PORT2 = argv[5];
+}
 
 int connectToServ(char *host, char *port) {
     struct addrinfo hints, *p, *servinfo;
@@ -366,7 +369,13 @@ void processCommand(int sockfd, char buf[]) {
     }
 }
 
-int main() {
+int main(int argc, char *argv[]) {
+    if (argc != 6) {
+        fprintf(stderr, "Usage: %s <port> <serv1-ip> <serv1-port> <serv2-ip> <serv2-port>\n", argv[0]);
+        return 1;
+    }
+    Init(argc, argv);
+
     signal(SIGPIPE, SIG_IGN);
     struct addrinfo hints, *p, *servinfo;
     memset(&hints, 0, sizeof(hints));
